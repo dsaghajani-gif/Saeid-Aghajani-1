@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#14532d"/><meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="مدیریت من"/>
+<link rel="manifest" href="manifest.webmanifest"/><link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet"/>
+<title>مدیریت هوشمند من</title>
+<script src="config.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{brand:'#14532d',mint:'#f0f7f2',gold:'#b8964b'},fontFamily:{sans:['Vazirmatn','Tahoma','sans-serif']}}}}</script>
+<style type="text/tailwindcss">
+body{@apply bg-mint text-gray-800 font-sans;padding-top:env(safe-area-inset-top)}
+@layer components{.card{@apply bg-white rounded-2xl p-4 shadow-sm border border-green-100}.btn{@apply bg-brand text-white rounded-xl px-4 py-2 text-sm font-semibold active:opacity-80}.btn2{@apply border border-brand text-brand rounded-xl px-3 py-1 text-xs}.inp{@apply w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white}.h2{@apply font-bold text-brand mb-2}}
+</style>
+<script type="importmap">{"imports":{"react":"https://esm.sh/react@18.3.1","react/jsx-runtime":"https://esm.sh/react@18.3.1/jsx-runtime","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1","@supabase/supabase-js":"https://esm.sh/@supabase/supabase-js@2.45.0"}}</script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+</head><body><div id="root"><p style="padding:24px;font-family:sans-serif">در حال بارگذاری…</p></div>
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useEffect } from 'react'
+import ReactDOM from 'react-dom/client'
+import { createClient } from '@supabase/supabase-js'
+const today = () => new Date().toLocaleDateString('sv')
+const fa = (d) => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium' }).format(new Date(d + (typeof d === 'string' && d.length === 10 ? 'T00:00:00' : '')))
+const faLong = () => new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'full' }).format(new Date())
+const money = (n) => new Intl.NumberFormat('fa-IR').format(n || 0) + ' تومان'
+const addM = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + n); return x.toLocaleDateString('sv') }
+const jalaliMonthStart = () => { const jd = +new Intl.DateTimeFormat('en-u-ca-persian', { day: 'numeric' }).format(new Date()); const s = new Date(); s.setDate(s.getDate() - (jd - 1)); return s.toLocaleDateString('sv') }
+function useRows(load, deps = []) {
+  const [rows, setRows] = useState([]); const [n, setN] = useState(0)
+  useEffect(() => { load().then(r => { if (r.error) alert(r.error.message); setRows(r.data ?? []) }) }, [n, ...deps])
+  return [rows, () => setN(x => x + 1)]
+}
+const ok = (r) => { if (r.error) { alert(r.error.message); return false } return true }
+const sb = createClient(window.APP_CONFIG.url, window.APP_CONFIG.key)
+
+function NewPassword() {
+  const [pw, setP] = useState('')
+  return <div className="min-h-screen grid place-items-center p-6"><div className="card w-full max-w-sm space-y-3">
+    <h1 className="h2">تعیین رمز جدید</h1>
+    <input className="inp" dir="ltr" type="password" value={pw} onChange={e => setP(e.target.value)} placeholder="رمز جدید" />
+    <button className="btn w-full" onClick={async () => { const r = await sb.auth.updateUser({ password: pw }); if (r.error) alert(r.error.message); else location.href = location.pathname }}>ذخیره</button></div></div>
+}
+function Auth() {
+  const [email, setE] = useState(''), [pw, setP] = useState(''), [mode, setM] = useState('in'), [msg, setMsg] = useState('')
+  async function go() {
+    const r = mode === 'in' ? await sb.auth.signInWithPassword({ email, password: pw }) : await sb.auth.signUp({ email, password: pw })
+    setMsg(r.error?.message ?? (mode === 'up' ? 'ثبت‌نام انجام شد. اگر تأیید ایمیل فعال است، ایمیل خود را بررسی کنید.' : ''))
+  }
+  async function reset() { const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); setMsg(r.error?.message ?? 'لینک بازیابی به ایمیل ارسال شد') }
+  return <div className="min-h-screen grid place-items-center p-6"><div className="card w-full max-w-sm space-y-3">
+    <h1 className="text-xl font-bold text-brand">مدیریت هوشمند من</h1>
+    <input className="inp" dir="ltr" type="email" placeholder="ایمیل" value={email} onChange={e => setE(e.target.value)} />
+    <input className="inp" dir="ltr" type="password" placeholder="رمز عبور" value={pw} onChange={e => setP(e.target.value)} />
+    <button className="btn w-full" onClick={go}>{mode === 'in' ? 'ورود' : 'ثبت‌نام'}</button>
+    <div className="flex justify-between text-sm text-brand"><button onClick={() => setM(mode === 'in' ? 'up' : 'in')}>{mode === 'in' ? 'حساب ندارید؟' : 'حساب دارم'}</button><button onClick={reset}>فراموشی رمز</button></div>
+    {msg && <p className="text-sm text-gray-600">{msg}</p>}</div></div>
+}
+
+function Dashboard() {
+  const [tasks] = useRows(() => sb.from('tasks').select('*').eq('date', today()))
+  const [late] = useRows(() => sb.from('tasks').select('id').lt('date', today()).eq('done', false))
+  const [rt] = useRows(() => sb.from('routines').select('id'))
+  const [lg] = useRows(() => sb.from('routine_logs').select('routine_id').eq('day', today()))
+  const [sum] = useRows(() => sb.from('v_contract_summary').select('*'))
+  const [pm] = useRows(() => sb.from('payments').select('amount').is('deleted_at', null).gte('paid_at', jalaliMonthStart()))
+  const done = tasks.filter((t) => t.done).length, pct = tasks.length ? Math.round(done / tasks.length * 100) : 0
+  const S = (k) => sum.reduce((a, r) => a + Number(r[k] || 0), 0)
+  return <div className="space-y-3">
+    <div className="card bg-brand text-white"><p className="text-sm opacity-80">{faLong()}</p><h1 className="text-xl font-bold">سلام، خوش آمدید</h1>
+      <div className="mt-3 h-2 bg-white/20 rounded"><div className="h-2 bg-gold rounded" style={{ width: pct + '%' }} /></div>
+      <p className="text-xs mt-1">{done.toLocaleString('fa-IR')} از {tasks.length.toLocaleString('fa-IR')} کار امروز انجام شد ({pct.toLocaleString('fa-IR')}٪)</p></div>
+    <div className="grid grid-cols-2 gap-3">
+      <div className="card"><p className="text-xs text-gray-500">کارهای عقب‌افتاده</p><p className="text-2xl font-bold text-red-700">{late.length.toLocaleString('fa-IR')}</p></div>
+      <div className="card"><p className="text-xs text-gray-500">روتین‌های امروز</p><p className="text-2xl font-bold text-brand">{lg.length.toLocaleString('fa-IR')}/{rt.length.toLocaleString('fa-IR')}</p></div></div>
+    <div className="card"><h2 className="h2">حق‌الوکاله</h2><div className="grid grid-cols-2 gap-2 text-sm">
+      <p>کل قراردادها: <b>{sum.length.toLocaleString('fa-IR')}</b></p>
+      <p>دریافتی این ماه: <b>{money(pm.reduce((a, p) => a + Number(p.amount), 0))}</b></p>
+      <p>مانده مطالبات: <b>{money(S('remaining'))}</b></p>
+      <p>اقساط سررسیدشده: <b>{money(S('installments_due'))}</b></p>
+      <p className="text-red-700">اقساط معوق: <b>{money(S('installments_overdue'))}</b></p></div></div></div>
+}
+
+const pr = { 1: 'فوری', 2: 'مهم', 3: 'عادی' }
+function streak(days) { let n = 0; const d = new Date(); if (!days.has(d.toLocaleDateString('sv'))) d.setDate(d.getDate() - 1); while (days.has(d.toLocaleDateString('sv'))) { n++; d.setDate(d.getDate() - 1) } return n }
+function Plan() {
+  const [day, setDay] = useState(today())
+  const [tasks, rt] = useRows(() => sb.from('tasks').select('*').eq('date', day).order('start_time', { nullsFirst: false }), [day])
+  const [late, rl] = useRows(() => sb.from('tasks').select('*').lt('date', today()).eq('done', false).order('date'))
+  const [routines, rr] = useRows(() => sb.from('routines').select('*').order('time'))
+  const [logs, rg] = useRows(() => sb.from('routine_logs').select('*').limit(2000))
+  const [f, setF] = useState({ title: '', start: '', end: '', priority: 3, notes: '' }), [rf, setRf] = useState({ title: '', time: '' })
+  const all = () => { rt(); rl() }
+  async function add() { if (!f.title.trim()) return; if (ok(await sb.from('tasks').insert({ title: f.title, date: day, start_time: f.start || null, end_time: f.end || null, priority: f.priority, notes: f.notes || null }))) { setF({ ...f, title: '', notes: '' }); all() } }
+  const toggle = async (t) => { await sb.from('tasks').update({ done: !t.done }).eq('id', t.id); all() }
+  const del = async (t) => { if (confirm('این کار حذف شود؟')) { await sb.from('tasks').delete().eq('id', t.id); all() } }
+  const move = async (t) => { const d = prompt('تاریخ جدید (میلادی، مثل 2026-12-20):', t.date); if (d) { await sb.from('tasks').update({ date: d }).eq('id', t.id); all() } }
+  const Row = (t) => <div key={t.id} className="flex items-center gap-2 py-2 border-b border-gray-100">
+    <input type="checkbox" checked={t.done} onChange={() => toggle(t)} className="w-5 h-5 accent-green-800" />
+    <div className="flex-1"><p className={t.done ? 'line-through text-gray-400' : ''}>{t.title}</p>
+      <p className="text-xs text-gray-500">{fa(t.date)} {t.start_time ? `• ${t.start_time.slice(0, 5)}${t.end_time ? '–' + t.end_time.slice(0, 5) : ''}` : ''} • {pr[t.priority]}</p></div>
+    <button className="btn2" onClick={() => move(t)}>جابه‌جایی</button><button className="text-red-600 text-xs" onClick={() => del(t)}>حذف</button></div>
+  const doneToday = (id) => logs.find((l) => l.routine_id === id && l.day === today())
+  async function tick(r) { const l = doneToday(r.id); if (l) await sb.from('routine_logs').delete().eq('id', l.id); else await sb.from('routine_logs').insert({ routine_id: r.id, day: today() }); rg() }
+  return <div className="space-y-3">
+    <div className="card space-y-2"><h2 className="h2">برنامه روز {fa(day)}</h2>
+      <input type="date" className="inp" value={day} onChange={e => setDay(e.target.value)} />
+      <div className="flex gap-2"><input className="inp" placeholder="کار جدید…" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} onKeyDown={e => e.key === 'Enter' && add()} /><button className="btn" onClick={add}>افزودن</button></div>
+      <div className="flex gap-2"><input type="time" className="inp" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /><input type="time" className="inp" value={f.end} onChange={e => setF({ ...f, end: e.target.value })} />
+        <select className="inp" value={f.priority} onChange={e => setF({ ...f, priority: +e.target.value })}><option value={1}>فوری</option><option value={2}>مهم</option><option value={3}>عادی</option></select></div>
+      {tasks.map(Row)}{!tasks.length && <p className="text-sm text-gray-400">کاری برای این روز ثبت نشده.</p>}</div>
+    {late.length > 0 && <div className="card border-red-200"><h2 className="h2 text-red-700">عقب‌افتاده‌ها</h2>{late.map(Row)}</div>}
+    <div className="card space-y-2"><h2 className="h2">روتین‌ها</h2>
+      <div className="flex gap-2"><input className="inp" placeholder="نام روتین (مثلاً ورزش صبحگاهی)" value={rf.title} onChange={e => setRf({ ...rf, title: e.target.value })} /><input type="time" className="inp w-28" value={rf.time} onChange={e => setRf({ ...rf, time: e.target.value })} />
+        <button className="btn" onClick={async () => { if (rf.title && ok(await sb.from('routines').insert({ title: rf.title, time: rf.time || null }))) { setRf({ title: '', time: '' }); rr() } }}>+</button></div>
+      {routines.map((r) => { const s = streak(new Set(logs.filter((l) => l.routine_id === r.id).map((l) => l.day))); return <div key={r.id} className="flex items-center gap-2 py-1">
+        <input type="checkbox" className="w-5 h-5 accent-green-800" checked={!!doneToday(r.id)} onChange={() => tick(r)} />
+        <span className="flex-1">{r.title} <span className="text-xs text-gray-500">{r.time?.slice(0, 5)}</span></span>
+        <span className="text-xs text-gold">🔥 {s.toLocaleString('fa-IR')} روز</span>
+        <button className="text-red-600 text-xs" onClick={async () => { if (confirm('روتین و سابقه آن حذف شود؟')) { await sb.from('routines').delete().eq('id', r.id); rr(); rg() } }}>حذف</button></div> })}</div></div>
+}
+
+const ST = { new: 'جدید', active: 'در حال پیگیری', awaiting_hearing: 'در انتظار جلسه', awaiting_verdict: 'در انتظار رأی', appeal: 'تجدیدنظر', closed: 'مختومه', archived: 'بایگانی‌شده' }
+function Cases() {
+  const [clients, rc] = useRows(() => sb.from('clients').select('*').order('full_name'))
+  const [cases, rs] = useRows(() => sb.from('cases').select('*, clients(full_name)').order('created_at', { ascending: false }))
+  const [c, setC] = useState({ full_name: '', phone: '' }), [k, setK] = useState({ client_id: '', title: '', case_number: '', court: '', branch: '', opponent: '' })
+  return <div className="space-y-3">
+    <div className="card space-y-2"><h2 className="h2">موکل جدید</h2>
+      <input className="inp" placeholder="نام و نام خانوادگی" value={c.full_name} onChange={e => setC({ ...c, full_name: e.target.value })} />
+      <input className="inp" dir="ltr" placeholder="شماره تماس" value={c.phone} onChange={e => setC({ ...c, phone: e.target.value })} />
+      <button className="btn" onClick={async () => { if (c.full_name && ok(await sb.from('clients').insert(c))) { setC({ full_name: '', phone: '' }); rc() } }}>ثبت موکل</button>
+      {clients.map((x) => <p key={x.id} className="text-sm border-t pt-1">{x.full_name} <span className="text-gray-500" dir="ltr">{x.phone}</span> {x.last_contact_at && <span className="text-xs text-gray-400">• آخرین تماس: {fa(x.last_contact_at)}</span>}</p>)}</div>
+    <div className="card space-y-2"><h2 className="h2">پرونده جدید</h2>
+      <select className="inp" value={k.client_id} onChange={e => setK({ ...k, client_id: e.target.value })}><option value="">انتخاب موکل</option>{clients.map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}</select>
+      {[['title', 'عنوان پرونده'], ['case_number', 'شماره پرونده'], ['opponent', 'طرف مقابل'], ['court', 'مرجع قضایی'], ['branch', 'شعبه']].map(([f, l]) => <input key={f} className="inp" placeholder={l} value={k[f]} onChange={e => setK({ ...k, [f]: e.target.value })} />)}
+      <button className="btn" onClick={async () => { if (k.client_id && k.title && ok(await sb.from('cases').insert(k))) { setK({ client_id: '', title: '', case_number: '', court: '', branch: '', opponent: '' }); rs() } }}>ثبت پرونده</button></div>
+    {cases.map((x) => <div key={x.id} className="card"><p className="font-bold">{x.title}</p>
+      <p className="text-xs text-gray-500">{x.clients?.full_name} • شماره {x.case_number || '—'} • {x.court || ''} {x.branch || ''}</p>
+      <select className="inp mt-2" value={x.status} onChange={async e => { await sb.from('cases').update({ status: e.target.value }).eq('id', x.id); rs() }}>{Object.entries(ST).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>)}</div>
+}
+
+const M = { cash: 'نقدی', card_transfer: 'کارت‌به‌کارت', cheque: 'چک', other: 'سایر' }
+function Fees() {
+  const [cases] = useRows(() => sb.from('cases').select('id,title,case_number,client_id'))
+  const [con, r0] = useRows(() => sb.from('fee_contracts').select('id,terms,cases(title),clients(id,full_name)'))
+  const [sum, r1] = useRows(() => sb.from('v_contract_summary').select('*'))
+  const [inst, r2] = useRows(() => sb.from('v_installment_status').select('*').order('due_date'))
+  const [pays, r3] = useRows(() => sb.from('payments').select('*').is('deleted_at', null).order('paid_at', { ascending: false }))
+  const all = () => { r0(); r1(); r2(); r3() }
+  const [f, setF] = useState({ caseId: '', total: '', count: '1', first: today(), terms: '' })
+  const [p, setP] = useState({ contract_id: '', amount: '', method: 'cash', reference_no: '', paid_at: today(), notes: '' })
+  async function create() {
+    const c = cases.find((x) => x.id === f.caseId), total = +f.total, n = Math.max(1, +f.count)
+    if (!c || !total || total < n) return alert('پرونده و مبلغ معتبر وارد کنید')
+    const r = await sb.from('fee_contracts').insert({ case_id: c.id, client_id: c.client_id, total_fee: total, payment_mode: n > 1 ? 'installment' : 'lump_sum', terms: f.terms || null }).select().single()
+    if (!ok(r)) return
+    const base = Math.floor(total / n)
+    const rows = Array.from({ length: n }, (_, i) => ({ contract_id: r.data.id, seq: i + 1, due_date: addM(f.first, i), amount: i === n - 1 ? total - base * (n - 1) : base }))
+    if (ok(await sb.from('installments').insert(rows))) { setF({ ...f, total: '', terms: '' }); all() }
+  }
+  async function pay() {
+    const s = sum.find((x) => x.contract_id === p.contract_id), a = +p.amount
+    if (!s || !a) return alert('قرارداد و مبلغ را وارد کنید')
+    if (a > s.remaining && !confirm('مبلغ از مانده بیشتر است. ثبت شود؟')) return
+    if (ok(await sb.from('payments').insert({ ...p, amount: a, reference_no: p.reference_no || null, notes: p.notes || null }))) { setP({ ...p, amount: '', reference_no: '', notes: '' }); all() }
+  }
+  async function call(c) {
+    const o = prompt('نتیجه تماس / پیگیری:'); if (!o) return
+    const nx = prompt('تاریخ پیگیری بعدی (میلادی، اختیاری):')
+    await sb.from('collection_calls').insert({ contract_id: c.id, outcome: o, next_followup: nx || null })
+    await sb.from('clients').update({ last_contact_at: today() }).eq('id', c.clients.id); alert('ثبت شد')
+  }
+  return <div className="space-y-3">
+    <div className="card space-y-2"><h2 className="h2">قرارداد جدید</h2>
+      <select className="inp" value={f.caseId} onChange={e => setF({ ...f, caseId: e.target.value })}><option value="">انتخاب پرونده</option>{cases.map((x) => <option key={x.id} value={x.id}>{x.title} {x.case_number || ''}</option>)}</select>
+      <input className="inp" inputMode="numeric" placeholder="کل حق‌الوکاله (تومان)" value={f.total} onChange={e => setF({ ...f, total: e.target.value })} />
+      <div className="flex gap-2"><input className="inp" inputMode="numeric" placeholder="تعداد اقساط" value={f.count} onChange={e => setF({ ...f, count: e.target.value })} /><input type="date" className="inp" value={f.first} onChange={e => setF({ ...f, first: e.target.value })} /></div>
+      <input className="inp" placeholder="شرایط توافق" value={f.terms} onChange={e => setF({ ...f, terms: e.target.value })} />
+      <p className="text-xs text-gray-500">اقساط ماهانه و مساوی از تاریخ اولین سررسید ساخته می‌شوند.</p>
+      <button className="btn" onClick={create}>ثبت قرارداد</button></div>
+    <div className="card space-y-2"><h2 className="h2">ثبت دریافتی</h2>
+      <select className="inp" value={p.contract_id} onChange={e => setP({ ...p, contract_id: e.target.value })}><option value="">انتخاب قرارداد</option>{con.map((c) => <option key={c.id} value={c.id}>{c.clients?.full_name} — {c.cases?.title}</option>)}</select>
+      <div className="flex gap-2"><input className="inp" inputMode="numeric" placeholder="مبلغ" value={p.amount} onChange={e => setP({ ...p, amount: e.target.value })} />
+        <select className="inp" value={p.method} onChange={e => setP({ ...p, method: e.target.value })}>{Object.entries(M).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+      <div className="flex gap-2"><input type="date" className="inp" value={p.paid_at} onChange={e => setP({ ...p, paid_at: e.target.value })} /><input className="inp" placeholder="شماره پیگیری" value={p.reference_no} onChange={e => setP({ ...p, reference_no: e.target.value })} /></div>
+      <button className="btn" onClick={pay}>ثبت پرداخت</button></div>
+    {con.map((c) => { const s = sum.find((x) => x.contract_id === c.id); if (!s) return null
+      return <div key={c.id} className="card text-sm space-y-1"><p className="font-bold">{c.clients?.full_name} — {c.cases?.title}</p>
+        <div className="grid grid-cols-2 gap-1"><p>کل: {money(s.total_fee)}</p><p>دریافتی: {money(s.total_paid)}</p><p>مانده: <b>{money(s.remaining)}</b></p><p>اقساط پرداخت‌شده: {money(s.installments_paid)}</p>
+          <p>اقساط باقی‌مانده: {money(s.installments_remaining)}</p><p>سررسیدشده: {money(s.installments_due)}</p><p className="text-red-700">معوق: {money(s.installments_overdue)}</p></div>
+        {inst.filter((i) => i.contract_id === c.id).map((i) => <p key={i.id} className={`text-xs ${i.remaining_amount > 0 && i.due_date < today() ? 'text-red-700' : 'text-gray-600'}`}>قسط {i.seq.toLocaleString('fa-IR')} • {fa(i.due_date)} • {money(i.amount)} • {i.remaining_amount > 0 ? `مانده ${money(i.remaining_amount)}` : '✓ پرداخت‌شده'}</p>)}
+        {pays.filter((x) => x.contract_id === c.id).map((x) => <p key={x.id} className="text-xs border-t pt-1">{fa(x.paid_at)} • {money(x.amount)} • {M[x.method]} {x.reference_no || ''} <button className="text-red-600 mr-2" onClick={async () => { if (confirm('این پرداخت حذف شود؟ سابقه آن نگه داشته می‌شود.')) { await sb.from('payments').update({ deleted_at: new Date().toISOString() }).eq('id', x.id); all() } }}>حذف</button></p>)}
+        <button className="btn2" onClick={() => call(c)}>ثبت تماس پیگیری</button></div> })}</div>
+}
+
+const tabs = [['home', 'خانه', '🏠'], ['plan', 'برنامه', '✅'], ['cases', 'پرونده‌ها', '⚖️'], ['fees', 'حق‌الوکاله', '💰']]
+function App() {
+  const [session, setS] = useState(undefined), [rec, setRec] = useState(false), [tab, setTab] = useState('home')
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => setS(data.session))
+    const { data } = sb.auth.onAuthStateChange((ev, s) => { setS(s); if (ev === 'PASSWORD_RECOVERY') setRec(true) })
+    return () => data.subscription.unsubscribe()
+  }, [])
+  if (session === undefined) return null
+  if (rec) return <NewPassword />
+  if (!session) return <Auth />
+  return <div className="max-w-xl mx-auto pb-24 p-4">
+    {tab === 'home' && <Dashboard />}{tab === 'plan' && <Plan />}{tab === 'cases' && <Cases />}{tab === 'fees' && <Fees />}
+    <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-green-100 flex justify-around pt-2" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}>
+      {tabs.map(([k, l, i]) => <button key={k} onClick={() => setTab(k)} className={`flex flex-col items-center text-xs px-3 ${tab === k ? 'text-brand font-bold' : 'text-gray-400'}`}><span className="text-lg">{i}</span>{l}</button>)}
+      <button onClick={() => sb.auth.signOut()} className="flex flex-col items-center text-xs px-3 text-gray-400"><span className="text-lg">🚪</span>خروج</button>
+    </nav></div>
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+
+</script></body></html>
