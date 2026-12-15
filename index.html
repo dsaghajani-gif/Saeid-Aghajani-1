@@ -177,6 +177,11 @@ html,body{max-width:100%;overflow-x:hidden}#root{overflow-x:clip}.fade,.fade>div
 input[type=time]{font-variant-numeric:tabular-nums;direction:ltr;text-align:center}
 @media(max-width:390px){#rep .grid{grid-template-columns:minmax(0,1fr)!important}#rep .card{padding:12px}.rep{padding:12px}}
 
+
+/* اصلاح نمایش فرم‌های ویرایش در موبایل و جلوگیری از قرارگرفتن پشت نوار پایین */
+.ov{z-index:99990!important;align-items:flex-end!important;overflow-y:auto!important;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet{position:relative!important;z-index:99999!important;display:block!important;visibility:visible!important;opacity:1!important;transform:none;max-height:88dvh!important;overflow-y:auto!important;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important;-webkit-overflow-scrolling:touch}
+.sheet .shead{position:sticky;top:-16px;z-index:2;background:var(--bg);padding:8px 0}
 </style>
 </head><body><div id="root"><div style="display:grid;place-items:center;height:80vh;color:#14532d;font-family:sans-serif">در حال بارگذاری…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
