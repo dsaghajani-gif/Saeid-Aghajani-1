@@ -1,0 +1,17 @@
+حساب‌یار — شروع سریع
+
+۱) این پوشه را از ZIP خارج کن.
+۲) محتویات همین پوشه را (نه خود ZIP و نه پوشه والد) با GitHub Desktop به یک مخزن جدید به نام hesabyar-pwa منتشر کن.
+۳) در Supabase جدید، فایل supabase/schema.sql را در SQL Editor اجرا کن.
+۴) در GitHub > Settings > Secrets and variables > Actions دو Secret بساز:
+   VITE_SUPABASE_URL
+   VITE_SUPABASE_ANON_KEY
+۵) در GitHub > Settings > Pages گزینه Source را روی GitHub Actions بگذار.
+۶) در تب Actions اجرای Deploy حساب‌یار را تا تیک سبز دنبال کن.
+۷) لینک نهایی در Settings > Pages > Visit site ظاهر می‌شود.
+۸) در Safari آیفون لینک را باز کن و Share > Add to Home Screen را بزن.
+
+راهنمای کامل در README.md است.
+
+نکته: این ZIP سورس پروژه است؛ لینک آنلاین تا اتصال Supabase و موفقیت فرایند Deploy ساخته نمی‌شود.
+کلید service_role را هرگز در برنامه یا GitHub قرار نده.

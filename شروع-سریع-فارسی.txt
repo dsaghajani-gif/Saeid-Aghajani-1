@@ -1,0 +1,51 @@
+حساب‌یار — بسته سورس پروژه
+
+این بسته شامل سورس React + TypeScript، رابط کاربری فارسی راست‌چین، فرم‌های تراکنش،
+مدیریت حساب‌ها و دارایی‌ها، گزارش‌ها، تنظیمات PWA آیفون، فایل SQL دیتابیس Supabase
+و گردش‌کار انتشار GitHub Pages است.
+
+نکته مهم:
+این بسته «سورس کامل پروژه» است؛ اما تا نصب وابستگی‌ها، اتصال Supabase، اجرای Build
+و انتشار موفق در حساب GitHub شما، لینک عمومی و اپلیکیشن آنلاین ایجاد نمی‌شود.
+هیچ کلید محرمانه‌ای داخل این بسته قرار ندارد.
+
+شروع روی ویندوز
+1) ZIP را Extract All کنید.
+2) پوشه hesabyar-pwa را باز کنید؛ package.json باید مستقیماً داخل همین پوشه باشد.
+3) Node.js نسخه 20 یا جدیدتر را نصب کنید: https://nodejs.org
+4) داخل پوشه پروژه، Terminal / PowerShell را باز کنید.
+5) اجرا کنید: npm install
+6) فایل .env.example را به .env.local کپی و مقادیر Supabase را در آن قرار دهید:
+   VITE_SUPABASE_URL=آدرس_پروژه
+   VITE_SUPABASE_ANON_KEY=کلید_عمومی
+7) اجرای محلی: npm run dev
+8) ساخت نسخه نهایی: npm run build
+   خروجی در پوشه dist ساخته می‌شود.
+
+راه‌اندازی دیتابیس
+1) در پروژه جدید Supabase وارد SQL Editor شوید.
+2) فایل supabase/schema.sql را باز کنید.
+3) محتوای کامل را در New query قرار دهید و Run کنید.
+4) در Authentication، ثبت‌نام Email را فعال کنید.
+5) در Database > Publications، جدول‌های accounts، transactions و assets را
+   برای supabase_realtime فعال کنید.
+
+انتشار GitHub Pages
+1) محتویات پوشه پروژه را در ریشه مخزن GitHub قرار دهید؛ خود ZIP را آپلود نکنید.
+2) در مخزن: Settings > Secrets and variables > Actions
+   دو Repository Secret بسازید:
+   VITE_SUPABASE_URL
+   VITE_SUPABASE_ANON_KEY
+3) در Settings > Pages، گزینه Source را روی GitHub Actions بگذارید.
+4) به Actions بروید و workflow انتشار را اجرا کنید.
+5) پس از اجرای سبز و موفق، آدرس در Settings > Pages > Visit site نمایش داده می‌شود.
+
+نصب روی آیفون
+1) لینک منتشرشده را در Safari آیفون باز کنید.
+2) Share > Add to Home Screen > Add را انتخاب کنید.
+
+امنیت
+- هرگز کلید service_role یا secret key را در کد فرانت‌اند یا GitHub قرار ندهید.
+- فقط anon/publishable key برای مرورگر استفاده شود؛ امنیت داده‌ها بر اساس RLS است.
+- پیش از استفاده واقعی، با داده آزمایشی ثبت، ویرایش، حذف، انتقال و گزارش‌ها را تست کنید.
+- این بسته هنوز به حساب‌های شخصی شما متصل نشده و انتشار واقعی آن تأیید نشده است.
